@@ -1,0 +1,205 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc; /* slate-50 */
+  --foreground: #0f172a; /* slate-900 */
+  
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  
+  --primary: #0f766e; /* teal-700 */
+  --primary-foreground: #ffffff;
+  
+  --secondary: #f1f5f9; /* slate-100 */
+  --secondary-foreground: #0f172a;
+  
+  --muted: #f8fafc; /* slate-50 */
+  --muted-foreground: #64748b; /* slate-500 */
+  
+  --accent: #ccfbf1; /* teal-100 */
+  --accent-foreground: #115e59; /* teal-800 */
+  
+  --destructive: #ef4444; /* red-500 */
+  --destructive-foreground: #ffffff;
+  
+  --border: #e2e8f0; /* slate-200 */
+  --input: #ffffff;
+  --ring: #0f766e;
+  
+  --radius: 0.75rem;
+}
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-2xl: var(--radius);
+  --radius-xl: calc(var(--radius) - 2px);
+  --radius-lg: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 6px);
+  --radius-sm: calc(var(--radius) - 8px);
+
+  --font-inter: var(--font-inter);
+  --font-geist-sans: var(--font-geist-sans);
+  --font-geist-mono: var(--font-geist-mono);
+  --font-urbanist: var(--font-urbanist);
+  --font-manrope: var(--font-manrope);
+}
+
+/* RESPONSIVE COMPACT TYPOGRAPHY SYSTEM UTILITIES */
+@utility text-display-2xl {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tight);
+  @media (min-width: 640px) {
+    font-size: var(--text-2xl);
+  }
+  @media (min-width: 1024px) {
+    font-size: var(--text-3xl);
+  }
+}
+
+@utility text-heading-xl {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  @media (min-width: 640px) {
+    font-size: var(--text-xl);
+  }
+  @media (min-width: 1024px) {
+    font-size: var(--text-2xl);
+  }
+}
+
+@utility text-heading-lg {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  @media (min-width: 640px) {
+    font-size: var(--text-lg);
+  }
+  @media (min-width: 1024px) {
+    font-size: var(--text-xl);
+  }
+}
+
+@utility text-heading-md {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  @media (min-width: 640px) {
+    font-size: var(--text-base);
+  }
+  @media (min-width: 1024px) {
+    font-size: var(--text-lg);
+  }
+}
+
+@utility text-body-lg {
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+  @media (min-width: 640px) {
+    font-size: var(--text-sm);
+  }
+  @media (min-width: 1024px) {
+    font-size: var(--text-base);
+  }
+}
+
+@utility text-body-md {
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  @media (min-width: 640px) {
+    font-size: var(--text-sm);
+  }
+}
+
+@utility text-caption {
+  font-size: 11px;
+  line-height: var(--leading-normal);
+  @media (min-width: 640px) {
+    font-size: var(--text-xs);
+  }
+}
+
+@utility text-xs-caption {
+  font-size: 10px;
+  line-height: var(--leading-normal);
+}
+
+/* PREMIUM UX COMPONENT STYLES */
+@utility glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.6);
+  box-shadow: 0 4px 30px rgba(15, 23, 42, 0.03);
+}
+
+@utility glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  &:hover {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: var(--primary);
+    box-shadow: 0 10px 40px rgba(15, 118, 110, 0.06);
+    transform: translateY(-1px);
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-manrope);
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Micro-animations */
+.fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.glow-teal {
+  box-shadow: 0 0 15px rgba(15, 118, 110, 0.18);
+}
+
+.glow-red {
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.18);
+}
