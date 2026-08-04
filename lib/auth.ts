@@ -20,12 +20,14 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "mock-secret",
       // Custom user creation handling
       profile(profile) {
+        const adminEmail = (process.env.ADMIN_EMAIL || "adebayoalameen88@gmail.com").toLowerCase().trim();
+        const userEmail = (profile.email || "").toLowerCase().trim();
         return {
           id: profile.sub,
           name: profile.name,
           email: profile.email,
           image: profile.picture,
-          role: "PATIENT", // New Google users default to patient
+          role: userEmail === adminEmail ? "ADMIN" : "PATIENT",
         };
       },
     }),
@@ -41,6 +43,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         const email = credentials.email.toLowerCase().trim();
+        const configuredAdminEmail = (process.env.ADMIN_EMAIL || "adebayoalameen88@gmail.com").toLowerCase().trim();
         logger.info(`Backdoor login attempt for email: ${email}`);
 
         try {
@@ -57,26 +60,16 @@ export const authOptions: NextAuthOptions = {
           if (!user) {
             logger.info(`Mock user not found. Self-seeding mock user for: ${email}`);
             
-            if (email === "patient@hospital.com") {
+            if (email === configuredAdminEmail || email === "admin@hospital.com") {
               user = await db.user.create({
                 data: {
                   email,
-                  name: "Jane Patient (Mock)",
-                  role: "PATIENT",
-                  patientProfile: {
-                    create: {
-                      phone: "+1 (555) 123-4567",
-                      gender: "Female",
-                      dateOfBirth: new Date("1996-05-18"),
-                      bloodGroup: "O+",
-                      genotype: "AA",
-                      medicalHistory: "No allergies. Healthy condition.",
-                    },
-                  },
+                  name: "System Admin",
+                  role: "ADMIN",
                 },
                 include: { patientProfile: true, doctorProfile: true },
               });
-            } else if (email === "doctor@hospital.com") {
+            } else if (email === "doctor@hospital.com" || email === "gg.hub88@gmail.com") {
               // Ensure we have at least one department
               let dept = await db.department.findFirst();
               if (!dept) {
@@ -91,7 +84,7 @@ export const authOptions: NextAuthOptions = {
               user = await db.user.create({
                 data: {
                   email,
-                  name: "Dr. Sarah Jenkins (Mock)",
+                  name: "Dr. Sarah Jenkins",
                   role: "DOCTOR",
                   doctorProfile: {
                     create: {
@@ -131,12 +124,22 @@ export const authOptions: NextAuthOptions = {
                 },
                 include: { patientProfile: true, doctorProfile: true },
               });
-            } else if (email === "admin@hospital.com") {
+            } else if (email === "patient@hospital.com") {
               user = await db.user.create({
                 data: {
                   email,
-                  name: "System Admin (Mock)",
-                  role: "ADMIN",
+                  name: "Jane Patient (Mock)",
+                  role: "PATIENT",
+                  patientProfile: {
+                    create: {
+                      phone: "+1 (555) 123-4567",
+                      gender: "Female",
+                      dateOfBirth: new Date("1996-05-18"),
+                      bloodGroup: "O+",
+                      genotype: "AA",
+                      medicalHistory: "No allergies. Healthy condition.",
+                    },
+                  },
                 },
                 include: { patientProfile: true, doctorProfile: true },
               });

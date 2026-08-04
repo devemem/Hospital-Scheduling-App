@@ -58,9 +58,10 @@ async function main() {
   console.log("Departments seeded.");
 
   // 3. Create Administrator User
+  const adminEmail = process.env.ADMIN_EMAIL || "adebayoalameen88@gmail.com";
   const adminUser = await db.user.create({
     data: {
-      email: "admin@hospital.com",
+      email: adminEmail.toLowerCase().trim(),
       name: "System Admin",
       role: "ADMIN",
     },
@@ -71,7 +72,7 @@ async function main() {
   // 4. Create Doctor Users & Profiles
   const doc1User = await db.user.create({
     data: {
-      email: "doctor@hospital.com",
+      email: "gg.hub88@gmail.com",
       name: "Dr. Sarah Jenkins",
       role: "DOCTOR",
       image: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=80&w=150&auto=format&fit=crop",

@@ -3,7 +3,7 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, ShieldAlert, User, ArrowRight, Stethoscope, Shield } from "lucide-react";
+import { Activity, ShieldAlert, ArrowRight, Stethoscope } from "lucide-react";
 
 export default function LoginPage() {
   const { data: session, status } = useSession();
@@ -120,24 +120,7 @@ export default function LoginPage() {
             
             <div className="grid grid-cols-1 gap-2.5">
               <button
-                onClick={() => handleBackdoorLogin("patient@hospital.com")}
-                disabled={loading}
-                className="flex items-center justify-between rounded-xl border border-slate-200 p-4 text-left transition-all hover:bg-teal-50/40 hover:border-primary/30 group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-primary group-hover:bg-primary/10 transition-colors">
-                    <User className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-body-md font-extrabold text-slate-700">Test Patient</p>
-                    <p className="text-caption text-slate-400 font-semibold">patient@hospital.com</p>
-                  </div>
-                </div>
-                <ArrowRight className="h-5 w-5 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-              </button>
-
-              <button
-                onClick={() => handleBackdoorLogin("doctor@hospital.com")}
+                onClick={() => handleBackdoorLogin("gg.hub88@gmail.com")}
                 disabled={loading}
                 className="flex items-center justify-between rounded-xl border border-slate-200 p-4 text-left transition-all hover:bg-teal-50/40 hover:border-primary/30 group cursor-pointer"
               >
@@ -147,24 +130,7 @@ export default function LoginPage() {
                   </div>
                   <div>
                     <p className="text-body-md font-extrabold text-slate-700">Test Doctor (Cardiology)</p>
-                    <p className="text-caption text-slate-400 font-semibold">doctor@hospital.com</p>
-                  </div>
-                </div>
-                <ArrowRight className="h-5 w-5 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-              </button>
-
-              <button
-                onClick={() => handleBackdoorLogin("admin@hospital.com")}
-                disabled={loading}
-                className="flex items-center justify-between rounded-xl border border-slate-200 p-4 text-left transition-all hover:bg-teal-50/40 hover:border-primary/30 group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-primary group-hover:bg-primary/10 transition-colors">
-                    <Shield className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-body-md font-extrabold text-slate-700">Test Admin</p>
-                    <p className="text-caption text-slate-400 font-semibold">admin@hospital.com</p>
+                    <p className="text-caption text-slate-400 font-semibold">gg.hub88@gmail.com</p>
                   </div>
                 </div>
                 <ArrowRight className="h-5 w-5 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />

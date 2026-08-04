@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { logger } from "@/lib/logger";
-import { sendBookingConfirmationEmail, sendCancellationEmail } from "@/lib/email";
+import { sendBookingConfirmationEmail, sendCancellationEmail, sendDoctorNewBookingNotificationEmail } from "@/lib/email";
 
 // Predefined slots: 8:00 AM to 5:00 PM (excluding 12:00 PM - 1:00 PM for lunch)
 // Each slot represents 20 mins consultation + 10 mins buffer (30 mins step)
@@ -472,11 +472,12 @@ export async function POST(req: Request) {
 
     logger.info(`Appointment booked successfully: ID ${appointment.id} for patient ${patient.id} with doctor ${doctorId}`);
 
-    // Send automated email notification (Runs async in background, error caught inside method)
+    // Send automated email notifications (Runs async in background, error caught inside method)
     const dateStrFormatted = date.toLocaleDateString("en-US", {
       weekday: "long", year: "numeric", month: "long", day: "numeric"
     });
     
+    // 1. Send confirmation copy to Patient
     sendBookingConfirmationEmail(
       patient.userId,
       patient.user.email || "",
@@ -485,6 +486,19 @@ export async function POST(req: Request) {
       dateStrFormatted,
       timeSlot,
       type
+    );
+
+    // 2. Send appointment notification copy to assigned Doctor
+    sendDoctorNewBookingNotificationEmail(
+      doctor.userId,
+      doctor.user.email || "gg.hub88@gmail.com",
+      doctor.user.name || "Doctor",
+      patient.user.name || "Patient",
+      dateStrFormatted,
+      timeSlot,
+      type,
+      urgency,
+      reason
     );
 
     return apiSuccess(appointment);

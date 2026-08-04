@@ -5,28 +5,34 @@ import { logger } from "./logger";
 // Create nodemailer transporter using environment variables
 const createTransporter = () => {
   const host = process.env.SMTP_HOST;
-  const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 2525;
+  const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 465;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
   // Check if we are using mock settings
-  if (!host || user === "mock-smtp-user" || !pass) {
+  if (!host || user === "mock-smtp-user" || !user || !pass) {
     logger.warn("SMTP settings are using mock placeholders. Emails will be logged to terminal.");
     return null;
   }
 
+  const isSecure = port === 465;
+
   return nodemailer.createTransport({
     host,
     port,
+    secure: isSecure, // true for 465, false for other ports
     auth: {
       user,
       pass,
     },
+    connectionTimeout: 10000, // 10s connection timeout
+    greetingTimeout: 10000,   // 10s greeting timeout
+    socketTimeout: 15000,     // 15s socket timeout
+    tls: {
+      rejectUnauthorized: false, // Prevents certificate handshake blocks
+    },
   });
 };
-
-const transporter = createTransporter();
-const smtpFrom = process.env.SMTP_FROM || "appointments@hospital.com";
 
 interface EmailOptions {
   userId: string;
@@ -38,11 +44,22 @@ interface EmailOptions {
 export async function sendEmail({ userId, to, subject, body }: EmailOptions) {
   logger.info(`Attempting to send email to ${to}: ${subject}`);
   let status = "SENT";
+  const activeTransporter = createTransporter();
+  
+  // Cleanly extract email address for RFC 5321 compliance
+  const rawFrom = process.env.SMTP_FROM || process.env.SMTP_USER || "appointments@hospital.com";
+  const match = rawFrom.match(/<([^>]+)>/);
+  const cleanEmail = match ? match[1] : rawFrom.replace(/[\"\\]/g, "").trim();
+
+  const fromSender = {
+    name: "DHX Smart Hospital",
+    address: cleanEmail,
+  };
 
   try {
-    if (transporter) {
-      await transporter.sendMail({
-        from: smtpFrom,
+    if (activeTransporter) {
+      await activeTransporter.sendMail({
+        from: fromSender,
         to,
         subject,
         text: body,
@@ -75,18 +92,26 @@ ${body}`);
     status = "FAILED";
   }
 
-  // Always log the notification in the database for admin audit
-  try {
-    await db.notification.create({
-      data: {
-        userId,
-        message: `Subject: ${subject} | Body: ${body.substring(0, 150)}...`,
-        type: "EMAIL",
-        status,
-      },
-    });
-  } catch (dbErr) {
-    logger.error("Failed to save notification record to database", dbErr);
+  // Log notification in database for admin audit (with automatic reconnect retry)
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await db.notification.create({
+        data: {
+          userId,
+          message: `Subject: ${subject} | Body: ${body.substring(0, 150)}...`,
+          type: "EMAIL",
+          status,
+        },
+      });
+      break; // Succeeded
+    } catch (dbErr) {
+      if (attempt === 2) {
+        logger.error("Failed to save notification record to database after retry", dbErr);
+      } else {
+        // Small 300ms pause before retrying on dropped connection
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
   }
 }
 
@@ -165,6 +190,65 @@ Thank you,
 DHX Hospital Administration`;
 
   await sendEmail({ userId, to: userEmail, subject, body });
+}
+
+export async function sendEmergencyAmbulanceAdminAlertEmail(
+  adminUserId: string,
+  patientName: string,
+  patientPhone: string,
+  pickupAddress: string,
+  notes?: string
+) {
+  const adminEmail = process.env.ADMIN_EMAIL || "adebayoalameen88@gmail.com";
+  const subject = "🚨 EMERGENCY: New Ambulance Transport Requested!";
+  const body = `CRITICAL AMBULANCE DISPATCH ALERT:
+
+An emergency ambulance unit has been requested on the portal.
+
+Patient Details:
+- Patient Name: ${patientName}
+- Contact Phone: ${patientPhone}
+- Pickup Address: ${pickupAddress}
+- Medical Notes / Symptoms: ${notes || "None provided"}
+- Request Time: ${new Date().toLocaleString()}
+
+Action Required:
+Please dispatch the nearest emergency unit immediately or contact the patient at ${patientPhone}.
+
+DHX Smart Hospital Dispatch Operations`;
+
+  await sendEmail({ userId: adminUserId, to: adminEmail, subject, body });
+}
+
+export async function sendDoctorNewBookingNotificationEmail(
+  doctorUserId: string,
+  doctorEmail: string,
+  doctorName: string,
+  patientName: string,
+  dateStr: string,
+  timeSlot: string,
+  type: string,
+  urgency: string,
+  reason?: string
+) {
+  const subject = `[New Appointment] Patient ${patientName} - ${dateStr} at ${timeSlot}`;
+  const body = `Hello ${doctorName},
+
+A new appointment has been scheduled on your consultation calendar at DHX Smart Hospital.
+
+Patient & Consultation Details:
+- Patient Name: ${patientName}
+- Date: ${dateStr}
+- Time Slot: ${timeSlot}
+- Type: ${type === "VIRTUAL" ? "Virtual Tele-consultation" : "In-Person Consultation"}
+- Urgency Triage: ${urgency}
+- Patient Reason / Notes: ${reason || "Routine Consultation"}
+
+Please review your Doctor Dashboard for patient medical history and details.
+
+DHX Hospital Medical Staff Portal`;
+
+  await sendEmail({ userId: doctorUserId, to: doctorEmail, subject, body });
 }
 
 export async function sendDoctorUnavailableEmail(

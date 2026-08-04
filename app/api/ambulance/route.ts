@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { logger } from "@/lib/logger";
+import { sendEmergencyAmbulanceAdminAlertEmail } from "@/lib/email";
 
 const ambulanceSchema = z.object({
   pickupAddress: z.string().min(5, "Pickup address is too short"),
@@ -86,7 +87,8 @@ export async function POST(req: Request) {
 
     // Get patient profile
     const patient = await db.patientProfile.findUnique({
-      where: { userId }
+      where: { userId },
+      include: { user: true }
     });
 
     if (!patient) {
@@ -104,6 +106,22 @@ export async function POST(req: Request) {
     });
 
     logger.info(`Ambulance requested by patient ${patient.id} to address: ${pickupAddress}`);
+
+    // Fetch Admin user for notification ID, falling back to system admin
+    const adminEmail = process.env.ADMIN_EMAIL || "adebayoalameen88@gmail.com";
+    const adminUser = await db.user.findFirst({
+      where: { OR: [{ email: adminEmail }, { role: "ADMIN" }] }
+    });
+
+    // Send immediate email alert to Admin
+    sendEmergencyAmbulanceAdminAlertEmail(
+      adminUser?.id || userId,
+      patient.user.name || "Patient",
+      patient.phone || "N/A",
+      pickupAddress,
+      notes
+    );
+
     return apiSuccess(booking);
   } catch (error) {
     logger.error("Error in ambulance POST endpoint", error);
