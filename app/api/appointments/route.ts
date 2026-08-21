@@ -564,32 +564,31 @@ export async function PATCH(req: Request) {
       weekday: "long", year: "numeric", month: "long", day: "numeric"
     });
 
-    if (isPatient) {
-      // Notify Doctor
-      sendCancellationEmail(
-        appointment.doctor.userId,
-        appointment.doctor.user.email || "",
-        appointment.doctor.user.name || "Doctor",
-        appointment.patient.user.name || "Patient",
-        dateStrFormatted,
-        appointment.timeSlot,
-        "Patient",
-        reason
-      );
-    } else {
-      // Notify Patient (Cancelled by Doctor or Admin)
-      const actor = isDoctor ? "Doctor" : "Hospital Administration";
-      sendCancellationEmail(
-        appointment.patient.userId,
-        appointment.patient.user.email || "",
-        appointment.patient.user.name || "Patient",
-        appointment.doctor.user.name || "Doctor",
-        dateStrFormatted,
-        appointment.timeSlot,
-        actor,
-        reason
-      );
-    }
+    const actor = isPatient ? "Patient" : isDoctor ? "Doctor" : "Hospital Administration";
+
+    // 1. Notify Patient
+    sendCancellationEmail(
+      appointment.patient.userId,
+      appointment.patient.user.email || "",
+      appointment.patient.user.name || "Patient",
+      appointment.doctor.user.name || "Doctor",
+      dateStrFormatted,
+      appointment.timeSlot,
+      actor,
+      reason
+    );
+
+    // 2. Notify Doctor
+    sendCancellationEmail(
+      appointment.doctor.userId,
+      appointment.doctor.user.email || "gg.hub88@gmail.com",
+      appointment.doctor.user.name || "Doctor",
+      appointment.patient.user.name || "Patient",
+      dateStrFormatted,
+      appointment.timeSlot,
+      actor,
+      reason
+    );
 
     return apiSuccess(updated);
   } catch (error) {

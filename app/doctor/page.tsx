@@ -5,7 +5,7 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { useSession } from "next-auth/react";
 import { 
   User, CheckCircle, X, AlertTriangle, AlertCircle, Eye, 
-  Video, MapPin, ChevronLeft, ChevronRight
+  Video, MapPin, ChevronLeft, ChevronRight, Loader2
 } from "lucide-react";
 
 interface Patient {
@@ -154,7 +154,7 @@ export default function DoctorDashboard() {
 
     try {
       const response = await fetch("/api/doctors", {
-        method: "POST",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           isAvailable: !isAvailable,
@@ -170,14 +170,42 @@ export default function DoctorDashboard() {
         setIsAvailable(!isAvailable);
         const actionText = !isAvailable 
           ? "You are now on duty." 
-          : `Duty status updated. ${json.data?.cancelledCount || 0} upcoming appointments cancelled for ${dateToBlock}.`;
+          : `Duty status updated. ${json.data?.cancelledCount || 0} upcoming appointments cancelled for ${dateToBlock}. Emails sent to affected patients and doctor.`;
         setApiMessage({ type: "success", text: actionText });
         fetchSchedule();
       }
-    } catch (err) {
+    } catch (_err) {
       setApiMessage({ type: "error", text: "Failed to communicate with hospital API." });
     } finally {
       setTogglingAvailability(false);
+    }
+  };
+
+  const handleCancelAppointment = async (apptId: string) => {
+    const reason = prompt("Reason for cancelling this patient's appointment:");
+    if (reason === null) return;
+
+    setUpdatingApptId(apptId);
+    setApiMessage(null);
+    try {
+      const response = await fetch("/api/appointments", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appointmentId: apptId, reason: reason || "Cancelled by doctor" }),
+      });
+
+      const json = await response.json();
+      if (!response.ok || !json.success) {
+        setApiMessage({ type: "error", text: json.message || "Failed to cancel appointment." });
+      } else {
+        setApiMessage({ type: "success", text: "Appointment cancelled. Confirmation emails sent to patient and doctor." });
+        fetchSchedule();
+        setSelectedAppt(null);
+      }
+    } catch (_err) {
+      setApiMessage({ type: "error", text: "Failed to connect to server." });
+    } finally {
+      setUpdatingApptId("");
     }
   };
 
@@ -576,22 +604,38 @@ export default function DoctorDashboard() {
                       </div>
                     )}
 
-                    {/* Check-In Controls */}
+                    {/* Check-In & Cancellation Controls */}
                     {(selectedAppt.status === "CONFIRMED" || selectedAppt.status === "PENDING") && (
-                      <div className="flex gap-2 pt-2 border-t border-slate-100">
+                      <div className="space-y-2 pt-2 border-t border-slate-100">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleUpdateStatus(selectedAppt.id, "NO_SHOW")}
+                            disabled={updatingApptId === selectedAppt.id}
+                            className="flex-1 rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition-colors"
+                          >
+                            No Show
+                          </button>
+                          <button
+                            onClick={() => handleUpdateStatus(selectedAppt.id, "COMPLETED")}
+                            disabled={updatingApptId === selectedAppt.id}
+                            className="flex-1 rounded-lg bg-teal-700 py-1.5 text-xs font-bold text-white hover:bg-teal-800 transition-colors shadow-xs"
+                          >
+                            Mark Seen
+                          </button>
+                        </div>
                         <button
-                          onClick={() => handleUpdateStatus(selectedAppt.id, "NO_SHOW")}
+                          onClick={() => handleCancelAppointment(selectedAppt.id)}
                           disabled={updatingApptId === selectedAppt.id}
-                          className="flex-1 rounded-lg border border-slate-200 py-1.5 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition-colors"
+                          className="w-full rounded-lg border border-rose-200 bg-rose-50/50 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                          No Show
-                        </button>
-                        <button
-                          onClick={() => handleUpdateStatus(selectedAppt.id, "COMPLETED")}
-                          disabled={updatingApptId === selectedAppt.id}
-                          className="flex-1 rounded-lg bg-teal-700 py-1.5 text-xs font-bold text-white hover:bg-teal-800 transition-colors shadow-xs"
-                        >
-                          Mark Seen
+                          {updatingApptId === selectedAppt.id ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Cancelling & Notifying...
+                            </>
+                          ) : (
+                            "Cancel Appointment & Notify Patient"
+                          )}
                         </button>
                       </div>
                     )}
@@ -694,9 +738,16 @@ export default function DoctorDashboard() {
                   <button
                     onClick={handleToggleAvailability}
                     disabled={togglingAvailability}
-                    className="w-full rounded-lg bg-rose-600 py-2 text-xs font-bold text-white hover:bg-rose-700 transition-colors shadow-xs"
+                    className="w-full rounded-lg bg-rose-600 py-2 text-xs font-bold text-white hover:bg-rose-700 transition-colors shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Block Date & Cancel Bookings
+                    {togglingAvailability ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Processing Leave & Emails...
+                      </>
+                    ) : (
+                      "Block Date & Cancel Bookings"
+                    )}
                   </button>
                 </div>
               </div>

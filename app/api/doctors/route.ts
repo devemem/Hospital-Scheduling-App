@@ -5,7 +5,7 @@ import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { logger } from "@/lib/logger";
 import { normalizeToMidnight, TIME_SLOTS } from "../appointments/route";
-import { sendDoctorUnavailableEmail } from "@/lib/email";
+import { sendDoctorUnavailableEmail, sendDoctorLeaveConfirmationEmail } from "@/lib/email";
 
 // Validation schemas
 const createDoctorSchema = z.object({
@@ -216,7 +216,8 @@ export async function PUT(req: Request) {
             appt.patient.user.name || "Patient",
             doctor.user.name || "Doctor",
             dateStrFormatted,
-            appt.timeSlot
+            appt.timeSlot,
+            reason
           );
         }
       }
@@ -243,6 +244,19 @@ export async function PUT(req: Request) {
             create: slotData
           });
         }
+
+        // 5. Send confirmation email to the Doctor detailing their leave & affected appointments
+        const dateStrFormatted = targetDate.toLocaleDateString("en-US", {
+          weekday: "long", year: "numeric", month: "long", day: "numeric"
+        });
+        sendDoctorLeaveConfirmationEmail(
+          doctor.userId,
+          doctor.user.email || "gg.hub88@gmail.com",
+          doctor.user.name || "Doctor",
+          dateStrFormatted,
+          reason,
+          affectedPatients.length
+        );
       }
     }
 

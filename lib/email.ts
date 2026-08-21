@@ -257,17 +257,44 @@ export async function sendDoctorUnavailableEmail(
   userName: string,
   doctorName: string,
   dateStr: string,
-  timeSlot: string
+  timeSlot: string,
+  reason?: string
 ) {
   const subject = "Urgent: Doctor Unavailable - Appointment Cancelled";
   const body = `Hello ${userName},
 
-We regret to inform you that your appointment with ${doctorName} scheduled for ${dateStr} at ${timeSlot} has been cancelled because the doctor has marked themselves as Unavailable.
+We regret to inform you that your appointment with ${doctorName} scheduled for ${dateStr} at ${timeSlot} has been CANCELLED due to doctor duty leave / unavailability.
 
-We apologize for any inconvenience caused. We have automatically released this slot and logged this event. Please log back in to your dashboard to select another time slot or request a different practitioner.
+${reason ? `Reason provided by doctor: ${reason}\n` : ""}
+We apologize for any inconvenience caused. We have automatically released this slot. Please log back in to your dashboard to select another time slot or request a different practitioner.
 
 Sincerely,
 DHX Smart Scheduling System`;
 
   await sendEmail({ userId, to: userEmail, subject, body });
+}
+
+export async function sendDoctorLeaveConfirmationEmail(
+  doctorUserId: string,
+  doctorEmail: string,
+  doctorName: string,
+  dateStr: string,
+  reason: string,
+  cancelledCount: number
+) {
+  const subject = `[Duty Leave Confirmed] Date Blocked: ${dateStr}`;
+  const body = `Hello ${doctorName},
+
+Your duty leave request for ${dateStr} has been successfully processed and your consultation schedule for this date is now BLOCKED.
+
+Leave Details:
+- Date Blocked: ${dateStr}
+- Reason: ${reason}
+- Cancelled Patient Appointments: ${cancelledCount}
+
+All affected patients have been automatically notified via email with your cancellation reason attached.
+
+DHX Hospital Medical Operations`;
+
+  await sendEmail({ userId: doctorUserId, to: doctorEmail, subject, body });
 }
